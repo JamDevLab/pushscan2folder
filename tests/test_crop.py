@@ -51,6 +51,12 @@ class CutOutTests(unittest.TestCase):
         self.assertNear(boxes[0], PHOTO_A)   # top first
         self.assertNear(boxes[1], PHOTO_B)
 
+    def test_boxes_reach_the_far_edge(self):
+        # 2550 px shrink by 7 to 364 px, not 364.3: scaling by 7 stops at 2548
+        image = Image.open(io.BytesIO(glass("white", [(1500, 2400, 2550, 3508)])))
+        box = crop.find_photos(image, DPI)[0]
+        self.assertEqual(box[2:], (2550, 3508))
+
     def test_two_photos_lid_open(self):
         boxes = crop.find_photos(Image.open(io.BytesIO(glass((150, 150, 150),
                                                              [PHOTO_A, PHOTO_B]))), DPI)

@@ -12,6 +12,7 @@ import os
 import re
 import secrets
 import string
+import tempfile
 import threading
 import time
 from dataclasses import dataclass, field, replace
@@ -94,6 +95,7 @@ def parse_trim(text: str | None) -> Trim:
 
 DEFAULT_FILENAME = "scan_{now:%Y%m%d_%H%M%S}"
 MAX_FILENAME_CHARS = 120
+MAX_FILENAME_BYTES = 200
 _FILENAME_FIELDS = ("name", "date", "time", "now")
 
 
@@ -125,7 +127,8 @@ def render_filename(template: str, name: str, now: datetime) -> str:
         text = "_" + text
     if not text:
         raise ValueError(f"file name {template!r} gives an empty name")
-    return text[:MAX_FILENAME_CHARS]
+    # file systems limit a name to 255 bytes, an emoji alone takes 4
+    return text[:MAX_FILENAME_CHARS].encode()[:MAX_FILENAME_BYTES].decode(errors="ignore").rstrip(" .")
 
 
 def check_filename(template: str) -> None:
@@ -695,12 +698,17 @@ class PushScanService:
             if saved_fmt == "pdf":
                 complete = [self._photo_pdf(photo, settings.resolution) for photo in complete]
             settings = replace(settings, fmt=saved_fmt)
-        outdir.mkdir(parents=True, exist_ok=True)
         # A page that could not be made a PDF stays a JPEG (see _photo_pdf, scan_native).
         files = [(d, "jpeg" if settings.fmt == "pdf" and not d.startswith(b"%PDF")
                   else settings.fmt) for d in complete]
-        paths = save_files(outdir, files, now,
-                           target.filename or self.filename, target.name)
+        template = target.filename or self.filename
+        try:
+            outdir.mkdir(parents=True, exist_ok=True)
+            paths = save_files(outdir, files, now, template, target.name)
+        except OSError as exc:   # disk full, share offline, no permission: the paper may be gone already
+            rescue = Path(tempfile.mkdtemp(prefix="pushscan2folder-"))
+            log.error("cannot save to %s (%s), saving to %s instead", outdir, exc, rescue)
+            paths = save_files(rescue, files, now, template, target.name)
         for path in paths:
             log.info("saved %s", path)
         return paths

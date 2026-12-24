@@ -150,7 +150,7 @@ class EsclClient:
                         "GET", f"{path}/NextDocument",
                         limit=min(MAX_DOCUMENT_BYTES, MAX_JOB_BYTES - total),
                         deadline=DOCUMENT_DEADLINE)
-                except (OSError, EsclError) as exc:   # EsclError: over the limit
+                except (OSError, EsclError, http.client.HTTPException) as exc:   # EsclError: over the limit
                     if not docs:
                         raise
                     # Keep what we already have if waiting for a further page fails.
@@ -169,6 +169,9 @@ class EsclClient:
                     continue
                 if code == 404 and docs:
                     clean_end = True
+                    break
+                if docs:   # e.g. a paper jam: keep the pages that arrived
+                    log.warning("NextDocument after %d document(s): HTTP %d, stopping", len(docs), code)
                     break
                 raise EsclError(f"NextDocument: HTTP {code}")
         finally:

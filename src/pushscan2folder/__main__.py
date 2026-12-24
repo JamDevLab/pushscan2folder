@@ -38,7 +38,7 @@ def env_bool(name: str, fallback: bool | None) -> bool:
     value = env(name)
     if value is None:
         return bool(fallback)
-    return value.lower() in ("1", "true", "yes")
+    return value.strip().lower() in ("1", "true", "yes", "on")
 
 
 def env_switch(name: str) -> bool:
@@ -1143,6 +1143,10 @@ def _main(argv=None) -> int:
     service = PushScanService(chmp, escl, targets, native=NativeScanner(args.printer),
                               **service_options(args, cfg))
     if args.cmd == "scan":
+        # options typed on the command line win over the preset of the target
+        typed = {opt.split("=")[0] for opt in raw}
+        targets[0].preset = {k: v for k, v in targets[0].preset.items()
+                             if {"fmt": "--format"}.get(k, f"--{k}") not in typed}
         for path in service.scan_to(targets[0]):
             print(path)
         return 0
