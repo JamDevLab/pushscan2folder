@@ -64,6 +64,7 @@ file.
 ```sh
 mkdir -p scans
 docker run -d --name pushscan2folder --restart unless-stopped \
+  --stop-timeout 600 \
   --user "$(id -u):$(id -g)" \
   -e PUSHSCAN_PRINTER=192.168.1.50 -e PUSHSCAN_NAME=docker-scan \
   -v "$PWD/scans:/scans" ghcr.io/jamdevlab/pushscan2folder:latest
