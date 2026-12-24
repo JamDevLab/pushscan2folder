@@ -5,6 +5,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-25
+
 ### Fixed
 
 - A connection that breaks between two pages no longer loses the pages that
