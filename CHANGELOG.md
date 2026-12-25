@@ -5,6 +5,23 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-25
+
+### Fixed
+
+- A connection that breaks between two pages no longer loses the pages that
+  are already scanned.
+- If the target folder cannot be written (disk full, share offline), the scan
+  is saved to a temporary folder and its path is logged.
+- `docker stop` and `docker compose up` give a running scan 10 minutes to
+  finish. Add `stop_grace_period: 10m` (plain docker: `--stop-timeout 600`)
+  if you wrote your own setup.
+- Options typed after `scan` win over the preset of the target.
+- Cut-out photos keep their right and bottom edge.
+- `on` works as a value for yes/no environment variables.
+- Long file names with umlauts or emoji no longer exceed the limit of the file
+  system.
+
 ## [0.4.0] - 2026-11-23
 
 ### Added

@@ -1,8 +1,10 @@
 """Native (port3) scan protocol: message building and a fake printer flow."""
+import http.client
 import struct
 import tempfile
 import threading
 import unittest
+from unittest import mock
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -115,6 +117,26 @@ class NativeTests(unittest.TestCase):
     def tearDown(self):
         self.server.shutdown()
         self.server.server_close()
+
+    def check_lost_connection(self, error, step):
+        page = fake_jpeg()
+        FakeNativePrinter.state = {"pages": [split(page)], "decisions": [native.NEXT_COLOR]}
+        real, calls = getattr(self.scanner, step), []
+
+        def broken(*args):
+            calls.append(1)
+            if step == "_next_page" or len(calls) > 1:
+                raise error
+            return real(*args)
+
+        with mock.patch.object(self.scanner, step, broken):
+            self.assertEqual(self.scanner.scan(PageSettings()), [page])
+
+    def test_lost_connection_keeps_the_finished_pages(self):
+        for error in (ConnectionResetError("gone"), http.client.IncompleteRead(b"")):
+            for step in ("_scan_page", "_next_page"):
+                with self.subTest(error=error, step=step):
+                    self.check_lost_connection(error, step)
 
     def test_scan_param_matches_capture(self):
         self.assertEqual(native.build_scan_param(PageSettings(), datetime(2026, 1, 1, 1, 50)),

@@ -8,8 +8,9 @@
 # To build the image from a clone of the repository: docker-compose.dev.yml.
 services:
   pushscan2folder:
-    image: ghcr.io/jamdevlab/pushscan2folder:latest   # or a fixed version, e.g. :0.4.0
+    image: ghcr.io/jamdevlab/pushscan2folder:latest   # or a fixed version, e.g. :0.4.1
     restart: unless-stopped
+    stop_grace_period: 10m               # lets a running scan finish
     user: "1000:1000"                    # owner of ./scans and ./config (id -u, id -g)
     environment:
       PUSHSCAN_PRINTER: 192.168.1.50     # printer IP or host name

@@ -6,7 +6,7 @@ Back to the [README](../README.md).
 
 From version 0.2.0 on, a published image is built on each release:
 `ghcr.io/jamdevlab/pushscan2folder`, for linux/amd64 and linux/arm64 (for
-example a Raspberry Pi). The tags are the exact version (`0.4.0`), major.minor
+example a Raspberry Pi). The tags are the exact version (`0.4.1`), major.minor
 (`0.4`) and `latest`. You do not need a clone.
 
 ## Docker Compose
@@ -30,7 +30,7 @@ writes a commented example there and starts with the built-in defaults; edit
 it while the container runs. The second `curl` line is then optional.
 
 To update, run `docker compose pull && docker compose up -d`. Use `:latest` or
-pin a version, for example `:0.4.0`.
+pin a version, for example `:0.4.1`.
 
 The file looks like this (the web lines are commented out, so the web page is
 off by default):
@@ -38,7 +38,7 @@ off by default):
 ```yaml
 services:
   pushscan2folder:
-    image: ghcr.io/jamdevlab/pushscan2folder:latest   # or a fixed version, e.g. :0.4.0
+    image: ghcr.io/jamdevlab/pushscan2folder:latest   # or a fixed version, e.g. :0.4.1
     restart: unless-stopped
     user: "1000:1000"                    # owner of ./scans and ./config (id -u, id -g)
     environment:
@@ -64,6 +64,7 @@ file.
 ```sh
 mkdir -p scans
 docker run -d --name pushscan2folder --restart unless-stopped \
+  --stop-timeout 600 \
   --user "$(id -u):$(id -g)" \
   -e PUSHSCAN_PRINTER=192.168.1.50 -e PUSHSCAN_NAME=docker-scan \
   -v "$PWD/scans:/scans" ghcr.io/jamdevlab/pushscan2folder:latest

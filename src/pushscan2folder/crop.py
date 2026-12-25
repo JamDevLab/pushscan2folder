@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import io
 import logging
+import math
 
 try:
     from PIL import Image, ImageChops, ImageDraw, ImageFilter
@@ -118,7 +119,9 @@ def find_photos(image, dpi: int) -> list[Box]:
     boxes = [b for b in _merge(areas)
              if b[2] - b[0] >= min_side and b[3] - b[1] >= min_side]
     boxes.sort(key=lambda b: (b[1], b[0]))
-    return [(b[0] * step, b[1] * step, min(w, b[2] * step), min(h, b[3] * step))
+    # w // step rounds down, so the real scale is a bit more than step
+    sx, sy = w / small.width, h / small.height
+    return [(int(b[0] * sx), int(b[1] * sy), min(w, math.ceil(b[2] * sx)), min(h, math.ceil(b[3] * sy)))
             for b in boxes]
 
 

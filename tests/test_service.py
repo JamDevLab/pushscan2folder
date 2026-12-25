@@ -117,6 +117,16 @@ class ServiceTests(unittest.TestCase):
         self.server.server_close()
         self.tmp.cleanup()
 
+    def test_scan_is_rescued_when_the_folder_is_not_writable(self):
+        blocked = Path(self.tmp.name) / "file"
+        blocked.write_text("not a folder")
+        rescue = Path(self.tmp.name) / "rescue"
+        rescue.mkdir()
+        service = self.make_service([Target("x", blocked / "sub")])
+        with mock.patch("tempfile.mkdtemp", return_value=str(rescue)), self.assertLogs(level="ERROR"):
+            paths = service.scan_to(service.targets[0])
+        self.assertEqual([p.parent for p in paths], [rescue])
+
     def test_headers_sent(self):
         self.service.step()
         headers, body = FakePrinter.state["chmp"][0]
@@ -595,6 +605,11 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(render_filename("a/b\\c:d", "x", now), "a_b_c_d")
         self.assertEqual(render_filename("con", "x", now), "_con")
         self.assertEqual(len(render_filename("x" * 300, "x", now)), 120)
+
+    def test_long_filename_fits_in_bytes(self):
+        now = datetime(2026, 11, 22, 18, 30, 5)
+        name = render_filename("\U0001f4c4" * 100, "x", now)
+        self.assertEqual(name, "\U0001f4c4" * 50)   # 200 bytes, no half character
 
     def test_filename_template_rejects_unsafe_fields(self):
         for bad in ("{now.__class__}", "{0}", "{}", "{foo}", "{now:{x}}", "{", "  ", "{name[0]}"):

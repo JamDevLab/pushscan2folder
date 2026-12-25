@@ -327,7 +327,7 @@ class NativeScanner:
                     log.info("page %d cancelled on the panel, keeping %d page(s)",
                              len(pages) + 1, len(pages))
                     break
-                except NativeError as exc:
+                except (NativeError, OSError, http.client.HTTPException) as exc:
                     if not pages:
                         raise
                     log.warning("page %d failed (%s), keeping %d page(s)",
@@ -342,7 +342,7 @@ class NativeScanner:
                     break
                 try:
                     code = self._next_page(keepalive, should_stop)
-                except NativeError as exc:
+                except (NativeError, OSError, http.client.HTTPException) as exc:
                     log.warning("next page request failed (%s), finishing", exc)
                     break
                 if code == NEXT_COLOR:

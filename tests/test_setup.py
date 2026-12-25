@@ -45,6 +45,16 @@ class DefaultCommandTests(unittest.TestCase):
         args, _ = cli.parse_args(["--printer", "192.0.2.1", "--folder", "scan"])
         self.assertEqual((args.cmd, args.folder), ("run", Path("scan")))
 
+    def test_typed_scan_options_win_over_the_preset(self):
+        seen = []
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(cli.PushScanService, "scan_to", lambda _, t: seen.append(t) or []):
+            config = Path(d) / "config.toml"
+            config.write_text('printer = "192.0.2.1"\n[[target]]\nname = "a"\nfolder = "s"\n'
+                              'auto = { resolution = 150, format = "jpeg" }\n')
+            cli.main(["--config", str(config), "scan", "--format=pdf"])
+        self.assertEqual(seen[0].preset, {"resolution": 150})
+
     def test_scan_accepts_color_and_resolution(self):
         args, _ = cli.parse_args(["--printer", "192.0.2.1", "scan", "--color", "gray",
                                   "--resolution", "600", "--format", "jpeg",

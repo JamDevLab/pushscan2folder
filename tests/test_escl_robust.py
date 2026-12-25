@@ -130,6 +130,12 @@ class EsclJobTests(unittest.TestCase):
             self.assertEqual(c[2], escl.DOCUMENT_DEADLINE)
         self.assertGreater(escl.DOCUMENT_DEADLINE, client_mod.READ_DEADLINE * 6)
 
+    def test_later_errors_keep_the_finished_documents(self):
+        for later in (http.client.IncompleteRead(b""), (500, {}, b"")):
+            docs, calls = self.run_scan([(200, {}, b"doc"), later])
+            self.assertEqual(docs, [b"doc"])
+            self.assertEqual(calls[-1][0], "DELETE")
+
     def test_failure_after_document_deletes_job(self):
         docs, calls = self.run_scan([(200, {}, b"doc"), OSError("gone")])
         self.assertEqual(docs, [b"doc"])
